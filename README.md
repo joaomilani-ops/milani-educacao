@@ -1,7 +1,7 @@
 # Milani Educação
 
-Site de catálogo das apostilas digitais (HTML, CSS e JavaScript, sem etapa de build).
+Página de vendas das apostilas digitais para concursos (HTML estático, sem etapa de build).
 
-- Para configurar WhatsApp e dados do vendedor, edite `config.js`.
+- Textos, concursos, preço e contatos ficam em `index.html`.
 - Para ver no computador, abra `index.html`.
-- Na Netlify: sem comando de build; diretório de publicação `.`
+- Publicação: sem comando de build; diretório de publicação `.`
