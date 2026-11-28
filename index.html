@@ -8,7 +8,7 @@
 <link rel="icon" href="marca.png">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Source+Serif+4:wght@700&amp;display=swap">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;700;800&amp;display=swap">
-<style>body{margin:0}a{color:#00134B}a:hover{opacity:.9}html{scroll-behavior:smooth}</style>
+<style>body{margin:0}a{color:#00134B}a:hover{opacity:.9}html{scroll-behavior:smooth}[hidden]{display:none!important}</style>
 </head>
 <body>
 <div style="font-family: Montserrat, system-ui, sans-serif; color: #00134B; background: #FFFAF0">
@@ -28,7 +28,13 @@
 </div></section>
 <section id="areas"><div style="max-width: 1120px; margin: 0 auto; padding: 64px 24px; box-sizing: border-box; display: flex; flex-direction: column; gap: 32px">
 <h2 style="margin: 0; font-size: 36px; line-height: 1.15; font-weight: 800">Qual concurso você vai prestar?</h2>
-<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 16px">
+<form id="busca" role="search" style="display: flex; flex-wrap: wrap; gap: 12px">
+<input id="busca-campo" type="search" autocomplete="off" aria-label="Pesquisar concurso ou cargo" placeholder="Pesquise o concurso ou cargo. Ex.: INSS, Matemática" style="flex: 1 1 260px; min-width: 0; box-sizing: border-box; min-height: 52px; padding: 0 18px; border: 2px solid #00134B; border-radius: 8px; background: #ffffff; color: #00134B; font: 500 16px Montserrat, system-ui, sans-serif">
+<button type="submit" style="min-height: 52px; padding: 0 28px; border: 0; border-radius: 8px; background: #FCBC03; color: #00134B; font: 800 16px Montserrat, system-ui, sans-serif; cursor: pointer">Pesquisar</button>
+</form>
+<div id="busca-resultado" hidden style="display: flex; flex-direction: column; gap: 12px"><p id="busca-status" role="status" style="margin: 0; font-weight: 700; font-size: 16px"></p><ul id="busca-lista" style="margin: 0; padding: 0; list-style: none; max-height: 420px; overflow-y: auto"></ul></div>
+
+<div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 16px">
 <div style="display: flex; flex-direction: column; gap: 12px; background: #ffffff; border: 1px solid #E6D9BF; border-radius: 12px; padding: 24px">
 <div aria-hidden="true" style="width: 100%; max-width: 260px; align-self: center; aspect-ratio: 3 / 4; border-radius: 8px; box-sizing: border-box; padding: 14px; background: #00134B; position: relative; overflow: hidden; display: flex; flex-direction: column; justify-content: space-between"><img src="marca.png" alt="" width="53" height="48" loading="lazy"><div style="display: flex; flex-direction: column; gap: 10px"><span style="color: #ffffff; font-family: 'Source Serif 4', Georgia, serif; font-weight: 700; font-size: 21px; line-height: 1.15">Câmara dos Deputados</span><span style="width: 36px; height: 3px; background: #FCBC03"></span></div><span style="color: #FCBC03; font-weight: 800; font-size: 10px; letter-spacing: 2px">APOSTILA</span></div>
 <h3 style="margin: 0; font-size: 21px; font-weight: 800">Câmara dos Deputados</h3>
@@ -193,5 +199,60 @@
 <span>© 2026 Milani Educação</span><span>Material independente, sem vínculo com os órgãos citados.</span></div>
 </div></footer>
 </div>
+<script>
+(function () {
+  var norm = function (t) { return t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[-—\/]/g, ' '); };
+  var form = document.getElementById('busca'), campo = document.getElementById('busca-campo');
+  var box = document.getElementById('busca-resultado'), lista = document.getElementById('busca-lista'), status = document.getElementById('busca-status');
+  var cards = Array.prototype.map.call(document.querySelectorAll('#areas h3'), function (h) {
+    return { el: h.parentElement, nome: h.textContent, texto: h.textContent + ' ' + h.nextElementSibling.textContent + (/^(SEDUC|SEE)/.test(h.textContent) ? ' professor' : '') };
+  });
+  var cargos = [];
+  var tem = function (texto, termos) { var n = norm(texto), junto = n.replace(/ /g, ''); return termos.every(function (p) { return n.indexOf(p) > -1 || junto.indexOf(p) > -1; }); };
+  var link = function (a, texto, fundo, cor) {
+    var c = a.cloneNode(false); c.textContent = texto;
+    c.setAttribute('style', 'display: inline-flex; align-items: center; min-height: 44px; padding: 0 16px; border-radius: 8px; font-weight: 700; font-size: 14px; text-decoration: none; background: ' + fundo + '; color: ' + cor);
+    return c;
+  };
+  function filtrar() {
+    var termos = norm(campo.value).split(' ').filter(Boolean);
+    lista.textContent = '';
+    var achados = !termos.length ? [] : cargos.filter(function (c) { return tem(c.busca, termos); });
+    var visiveis = 0;
+    cards.forEach(function (c) {
+      var ok = !termos.length || tem(c.texto, termos) || achados.some(function (a) { return a.concurso === c.nome; });
+      c.el.hidden = !ok; if (ok) visiveis++;
+    });
+    box.hidden = !termos.length;
+    achados.forEach(function (c) {
+      var li = document.createElement('li'), nome = document.createElement('span'), acoes = document.createElement('span');
+      li.setAttribute('style', 'display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 0; border-bottom: 1px solid #E6D9BF');
+      nome.setAttribute('style', 'flex: 1 1 260px; font-weight: 500');
+      acoes.setAttribute('style', 'display: flex; flex-wrap: wrap; gap: 8px');
+      nome.textContent = c.concurso + ' — ' + c.cargo;
+      if (c.ver) acoes.appendChild(link(c.ver, 'Ver prévia', '#FCBC03', '#00134B'));
+      acoes.appendChild(link(c.comprar, 'Comprar · R$ 39,90', '#00134B', '#ffffff'));
+      li.appendChild(nome); li.appendChild(acoes); lista.appendChild(li);
+    });
+    status.textContent = achados.length ? achados.length + (achados.length === 1 ? ' apostila encontrada' : ' apostilas encontradas')
+      : visiveis ? 'Veja os concursos encontrados abaixo.' : 'Nada encontrado. Pergunte pelo WhatsApp no link abaixo dos concursos.';
+  }
+  form.addEventListener('submit', function (e) { e.preventDefault(); filtrar(); campo.blur(); });
+  campo.addEventListener('input', filtrar);
+  fetch('previas.html').then(function (r) { if (!r.ok) throw new Error(r.status); return r.text(); }).then(function (t) {
+    var d = new DOMParser().parseFromString(t, 'text/html');
+    d.querySelectorAll('main section').forEach(function (sec) {
+      var concurso = sec.querySelector('h2').textContent;
+      var card = cards.filter(function (c) { return c.nome === concurso; })[0];
+      if (!card) return;
+      sec.querySelectorAll('li').forEach(function (li) {
+        var cargo = li.firstElementChild.textContent;
+        cargos.push({ concurso: concurso, cargo: cargo, busca: card.texto + ' ' + cargo, ver: li.querySelector('a.ver'), comprar: li.querySelector('a.comprar') });
+      });
+    });
+    if (campo.value) filtrar();
+  }).catch(function () {});
+})();
+</script>
 </body>
 </html>
